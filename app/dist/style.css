@@ -1,0 +1,39 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #192d27; background: #f1f5ef; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.shell { width: min(1100px, 92%); margin: auto; }
+header { background: #102e25; color: #efffec; }
+.brand { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; }
+.brand span { color: #c4edb8; font-size: .82rem; }
+.intro { padding: 36px 0 20px; }
+.eyebrow { font-size: .75rem; font-weight: 750; letter-spacing: .13em; color: #32684a; }
+h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.4rem); letter-spacing: -.055em; }
+h2 { margin: 0; }
+p { color: #496257; }
+#metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 25px; }
+.metric, .panel, dialog { background: #fff; border: 1px solid #d5e2d8; border-radius: 14px; }
+.metric { padding: 15px; font-size: .85rem; }
+.metric strong { display: block; font-size: 1.7rem; margin-bottom: 4px; }
+nav, .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+nav { margin-bottom: 12px; }
+button { font: inherit; cursor: pointer; padding: 8px 12px; border-radius: 8px; border: 1px solid #bfd2c6; color: inherit; background: white; }
+button:hover { background: #e8f3e8; }
+button:disabled { opacity: .55; cursor: default; }
+button[aria-pressed="true"], .primary { color: white; background: #206045; border-color: #206045; }
+.primary:hover, button[aria-pressed="true"]:hover { background: #164630; }
+.panel { padding: clamp(12px, 3vw, 24px); margin-bottom: 32px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.toolbar p { margin: 5px 0; }
+#list { overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid #e3ebe5; vertical-align: top; }
+th { background: #edf4ee; white-space: nowrap; }
+td { overflow-wrap: anywhere; }
+td .actions { min-width: 155px; }
+.danger, #form-error { color: #9d2328; }
+dialog { padding: 24px; width: min(510px, 92vw); color: inherit; }
+dialog::backdrop { background: #0b211bc2; }
+#fields { display: grid; gap: 12px; margin-top: 16px; }
+label { display: grid; gap: 4px; font-weight: 600; }
+input, select, textarea { width: 100%; padding: 9px; border: 1px solid #9db5a7; border-radius: 7px; font: inherit; }
+#timeline li { margin-bottom: 12px; overflow-wrap: anywhere; }
