@@ -1,53 +1,14 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EcoRAEE Cloud · Trazabilidad RAEE</title>
-<link rel="stylesheet" href="/style.css">
-<script defer src="/app.js"></script>
-</head>
-<body>
-<header><div class="shell brand"><strong>◈ EcoRAEE Cloud</strong></div></header>
-<main class="shell">
-<section class="intro"><p class="eyebrow">GESTIÓN DE RESIDUOS ELECTRÓNICOS</p><h1>Trazabilidad RAEE</h1><p>Consulta los lotes y registra su recorrido desde el origen hasta el tratamiento.</p></section>
-<section id="metrics" aria-label="Resumen"></section>
-<nav aria-label="Módulos">
-<button type="button" data-module="lotes" aria-pressed="true">Lotes</button>
-<button type="button" data-module="actores" aria-pressed="false">Actores</button>
-<button type="button" data-module="movimientos" aria-pressed="false">Movimientos</button>
-</nav>
-<section class="panel" aria-labelledby="heading">
-<div class="toolbar"><div><h2 id="heading">Lotes</h2><p id="description"></p></div><button type="button" id="create" class="primary" disabled>+ Nuevo lote</button></div>
-<p id="status" role="status"></p>
-<div id="list"></div>
-</section>
-</main>
-<dialog id="editor" aria-labelledby="editor-title"><form id="form">
-<h2 id="editor-title"></h2><div id="fields"></div>
-<p id="form-error" role="alert"></p>
-<div class="actions"><button type="button" id="cancel">Cancelar</button><button class="primary" id="save">Guardar</button></div>
-</form></dialog>
-<dialog id="trace" aria-labelledby="trace-title"><h2 id="trace-title"></h2><div id="timeline"></div><form method="dialog" class="actions"><button>Cerrar</button></form></dialog>
-  <dialog id="access">
-    <form id="access-form">
-      <h2>Ingresar a EcoRAEE</h2>
-      <label>Usuario <input name="username" autocomplete="username" required></label>
-      <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
-      <p id="access-error" role="alert"></p>
-      <button>Ingresar</button>
-    </form>
-  </dialog>
-  <dialog id="evidence">
-    <h2 id="evidence-title">Evidencias</h2>
-    <form id="evidence-form">
-      <label>Archivo PNG, JPEG o PDF, máximo 5 MiB
-        <input name="archivo" type="file" accept="image/png,image/jpeg,application/pdf" required>
-      </label>
-      <button>Subir archivo</button>
-    </form>
-    <p id="evidence-status" role="status"></p>
-    <ul id="evidence-list"></ul>
-    <form method="dialog"><button>Cerrar</button></form>
-  </dialog>
-</body></html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#172620">
+    <title>EcoRAEE Cloud</title>
+    <script type="module" crossorigin src="/app.js"></script>
+    <link rel="stylesheet" crossorigin href="/style.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

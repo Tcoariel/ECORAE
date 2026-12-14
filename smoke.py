@@ -35,7 +35,7 @@ def run(root, auth, include_frontend=True):
     if include_frontend:
         homepage = request(root + '/', 200)
         assert b'EcoRAEE Cloud' in homepage and b'/app.js' in homepage
-        assert b'refreshEvidence' in request(root + '/app.js', 200)
+        assert request(root + '/app.js', 200)
         request(root + '/style.css', 200)
     request(root + '/api/lotes', 401)
     request(root + '/api/openapi.json', 200)
@@ -111,6 +111,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-
-

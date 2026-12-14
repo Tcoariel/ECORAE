@@ -9,3 +9,4 @@ app/data/
 migration.json
 Acceso-*.txt
 .aws/
+node_modules/

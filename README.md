@@ -1,6 +1,27 @@
 # EcoRAEE Cloud · Parte III
 
-Este paquete contiene FastAPI, el frontend estático, el esquema para RDS PostgreSQL, la migración de SQLite, dos plantillas de CloudFormation y una prueba integral. La carpeta `app` se puede ejecutar localmente con SQLite.
+Este paquete contiene FastAPI, el frontend React compilado para publicación estática, el esquema para RDS PostgreSQL, la migración de SQLite, dos plantillas de CloudFormation y una prueba integral. La carpeta `app` se puede ejecutar localmente con SQLite.
+
+## Ejecutar en local
+
+Desde la raíz del proyecto, con Python 3.11 o superior:
+
+```powershell
+python -m pip install -r app/requirements.txt
+python -m uvicorn main:app --app-dir app --reload
+```
+
+Abre [EcoRAEE en local](http://127.0.0.1:8000). FastAPI sirve el frontend ya compilado y crea una base SQLite local si hace falta. Las evidencias están disponibles al iniciar sesión en el entorno conectado a S3.
+
+Para editar la interfaz, usa Node.js 20.19+ o 22.12+, mantén FastAPI abierto y ejecuta:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite reenvía las rutas de la API a FastAPI durante el desarrollo. Ejecuta `npm run build` dentro de `frontend` para actualizar los archivos que FastAPI y S3 sirven desde `app/dist`.
 
 ## Arquitectura
 
