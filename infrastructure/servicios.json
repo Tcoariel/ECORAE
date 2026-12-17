@@ -1,0 +1,1476 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "EcoRAEE Cloud (microservicios) - 4 servicios ECS Fargate, Cloud Map, autoescalado y migraciones",
+  "Parameters": {
+    "CoreStack": {
+      "Type": "String",
+      "Default": "ecoraee-core"
+    },
+    "DesiredCount": {
+      "Type": "Number",
+      "Default": 1,
+      "MinValue": 0,
+      "MaxValue": 3,
+      "Description": "Tareas por servicio (0 = apagado para ahorrar)"
+    },
+    "TagAuth": {
+      "Type": "String",
+      "Description": "Etiqueta de la imagen de auth en ECR"
+    },
+    "TagTrazabilidad": {
+      "Type": "String",
+      "Description": "Etiqueta de la imagen de trazabilidad en ECR"
+    },
+    "TagEvidencias": {
+      "Type": "String",
+      "Description": "Etiqueta de la imagen de evidencias en ECR"
+    },
+    "TagRed": {
+      "Type": "String",
+      "Description": "Etiqueta de la imagen de red en ECR"
+    }
+  },
+  "Resources": {
+    "TaskAuth": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": {
+          "Fn::Sub": "${CoreStack}-auth"
+        },
+        "Cpu": "512",
+        "Memory": "1024",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "OperatingSystemFamily": "LINUX",
+          "CpuArchitecture": "X86_64"
+        },
+        "ExecutionRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-ExecutionRole"
+          }
+        },
+        "TaskRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-RoleAuth"
+          }
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "auth",
+            "Essential": true,
+            "Image": {
+              "Fn::Join": [
+                ":",
+                [
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${CoreStack}-RepoAuth"
+                    }
+                  },
+                  {
+                    "Ref": "TagAuth"
+                  }
+                ]
+              ]
+            },
+            "PortMappings": [
+              {
+                "ContainerPort": 8000,
+                "Protocol": "tcp"
+              }
+            ],
+            "Environment": [
+              {
+                "Name": "AWS_REGION",
+                "Value": {
+                  "Ref": "AWS::Region"
+                }
+              },
+              {
+                "Name": "ECORAEE_DB_HOST",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-DbHost"
+                  }
+                }
+              },
+              {
+                "Name": "ECORAEE_AUTH_URL",
+                "Value": "http://auth.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_EVIDENCIAS_URL",
+                "Value": "http://evidencias.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_VERSION",
+                "Value": {
+                  "Ref": "TagAuth"
+                }
+              }
+            ],
+            "Secrets": [
+              {
+                "Name": "ECORAEE_TOKEN_INTERNO",
+                "ValueFrom": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-InternalToken"
+                  }
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-LogsAuth"
+                  }
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "auth"
+              }
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-auth"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "DiscoveryAuth": {
+      "Type": "AWS::ServiceDiscovery::Service",
+      "Properties": {
+        "Name": "auth",
+        "NamespaceId": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-NamespaceId"
+          }
+        },
+        "DnsConfig": {
+          "RoutingPolicy": "MULTIVALUE",
+          "DnsRecords": [
+            {
+              "Type": "A",
+              "TTL": 10
+            }
+          ]
+        },
+        "HealthCheckCustomConfig": {
+          "FailureThreshold": 1
+        }
+      }
+    },
+    "ServiceAuth": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "ServiceName": "auth",
+        "Cluster": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-Cluster"
+          }
+        },
+        "LaunchType": "FARGATE",
+        "DesiredCount": {
+          "Ref": "DesiredCount"
+        },
+        "TaskDefinition": {
+          "Ref": "TaskAuth"
+        },
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnet"
+                }
+              },
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnetB"
+                }
+              }
+            ],
+            "SecurityGroups": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSg"
+                }
+              }
+            ],
+            "AssignPublicIp": "DISABLED"
+          }
+        },
+        "LoadBalancers": [
+          {
+            "ContainerName": "auth",
+            "ContainerPort": 8000,
+            "TargetGroupArn": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-TgAuth"
+              }
+            }
+          }
+        ],
+        "ServiceRegistries": [
+          {
+            "RegistryArn": {
+              "Fn::GetAtt": [
+                "DiscoveryAuth",
+                "Arn"
+              ]
+            }
+          }
+        ],
+        "HealthCheckGracePeriodSeconds": 60,
+        "DeploymentConfiguration": {
+          "MinimumHealthyPercent": 100,
+          "MaximumPercent": 200,
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true
+          }
+        },
+        "EnableExecuteCommand": true,
+        "PropagateTags": "SERVICE",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-auth"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "ScalingAuth": {
+      "Type": "AWS::ApplicationAutoScaling::ScalableTarget",
+      "Properties": {
+        "ServiceNamespace": "ecs",
+        "ScalableDimension": "ecs:service:DesiredCount",
+        "ResourceId": {
+          "Fn::Join": [
+            "/",
+            [
+              "service",
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-Cluster"
+                }
+              },
+              {
+                "Fn::GetAtt": [
+                  "ServiceAuth",
+                  "Name"
+                ]
+              }
+            ]
+          ]
+        },
+        "MinCapacity": {
+          "Ref": "DesiredCount"
+        },
+        "MaxCapacity": 3
+      }
+    },
+    "ScalingPolicyAuth": {
+      "Type": "AWS::ApplicationAutoScaling::ScalingPolicy",
+      "Properties": {
+        "PolicyName": {
+          "Fn::Sub": "${CoreStack}-auth-cpu"
+        },
+        "PolicyType": "TargetTrackingScaling",
+        "ScalingTargetId": {
+          "Ref": "ScalingAuth"
+        },
+        "TargetTrackingScalingPolicyConfiguration": {
+          "TargetValue": 60,
+          "ScaleOutCooldown": 60,
+          "ScaleInCooldown": 120,
+          "PredefinedMetricSpecification": {
+            "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+          }
+        }
+      }
+    },
+    "AlarmCpuAuth": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "CPU del servicio auth sobre 80% durante 10 minutos",
+        "Namespace": "AWS/ECS",
+        "MetricName": "CPUUtilization",
+        "Dimensions": [
+          {
+            "Name": "ClusterName",
+            "Value": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-Cluster"
+              }
+            }
+          },
+          {
+            "Name": "ServiceName",
+            "Value": {
+              "Fn::GetAtt": [
+                "ServiceAuth",
+                "Name"
+              ]
+            }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 300,
+        "EvaluationPeriods": 2,
+        "Threshold": 80,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ],
+        "OKActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ]
+      }
+    },
+    "TaskTrazabilidad": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": {
+          "Fn::Sub": "${CoreStack}-trazabilidad"
+        },
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "OperatingSystemFamily": "LINUX",
+          "CpuArchitecture": "X86_64"
+        },
+        "ExecutionRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-ExecutionRole"
+          }
+        },
+        "TaskRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-RoleTrazabilidad"
+          }
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "trazabilidad",
+            "Essential": true,
+            "Image": {
+              "Fn::Join": [
+                ":",
+                [
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${CoreStack}-RepoTrazabilidad"
+                    }
+                  },
+                  {
+                    "Ref": "TagTrazabilidad"
+                  }
+                ]
+              ]
+            },
+            "PortMappings": [
+              {
+                "ContainerPort": 8000,
+                "Protocol": "tcp"
+              }
+            ],
+            "Environment": [
+              {
+                "Name": "AWS_REGION",
+                "Value": {
+                  "Ref": "AWS::Region"
+                }
+              },
+              {
+                "Name": "ECORAEE_DB_HOST",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-DbHost"
+                  }
+                }
+              },
+              {
+                "Name": "ECORAEE_AUTH_URL",
+                "Value": "http://auth.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_EVIDENCIAS_URL",
+                "Value": "http://evidencias.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_VERSION",
+                "Value": {
+                  "Ref": "TagTrazabilidad"
+                }
+              }
+            ],
+            "Secrets": [
+              {
+                "Name": "ECORAEE_TOKEN_INTERNO",
+                "ValueFrom": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-InternalToken"
+                  }
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-LogsTrazabilidad"
+                  }
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "trazabilidad"
+              }
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-trazabilidad"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "DiscoveryTrazabilidad": {
+      "Type": "AWS::ServiceDiscovery::Service",
+      "Properties": {
+        "Name": "trazabilidad",
+        "NamespaceId": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-NamespaceId"
+          }
+        },
+        "DnsConfig": {
+          "RoutingPolicy": "MULTIVALUE",
+          "DnsRecords": [
+            {
+              "Type": "A",
+              "TTL": 10
+            }
+          ]
+        },
+        "HealthCheckCustomConfig": {
+          "FailureThreshold": 1
+        }
+      }
+    },
+    "ServiceTrazabilidad": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "ServiceName": "trazabilidad",
+        "Cluster": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-Cluster"
+          }
+        },
+        "LaunchType": "FARGATE",
+        "DesiredCount": {
+          "Ref": "DesiredCount"
+        },
+        "TaskDefinition": {
+          "Ref": "TaskTrazabilidad"
+        },
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnet"
+                }
+              },
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnetB"
+                }
+              }
+            ],
+            "SecurityGroups": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSg"
+                }
+              }
+            ],
+            "AssignPublicIp": "DISABLED"
+          }
+        },
+        "LoadBalancers": [
+          {
+            "ContainerName": "trazabilidad",
+            "ContainerPort": 8000,
+            "TargetGroupArn": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-TgTrazabilidad"
+              }
+            }
+          }
+        ],
+        "ServiceRegistries": [
+          {
+            "RegistryArn": {
+              "Fn::GetAtt": [
+                "DiscoveryTrazabilidad",
+                "Arn"
+              ]
+            }
+          }
+        ],
+        "HealthCheckGracePeriodSeconds": 60,
+        "DeploymentConfiguration": {
+          "MinimumHealthyPercent": 100,
+          "MaximumPercent": 200,
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true
+          }
+        },
+        "EnableExecuteCommand": true,
+        "PropagateTags": "SERVICE",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-trazabilidad"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "ScalingTrazabilidad": {
+      "Type": "AWS::ApplicationAutoScaling::ScalableTarget",
+      "Properties": {
+        "ServiceNamespace": "ecs",
+        "ScalableDimension": "ecs:service:DesiredCount",
+        "ResourceId": {
+          "Fn::Join": [
+            "/",
+            [
+              "service",
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-Cluster"
+                }
+              },
+              {
+                "Fn::GetAtt": [
+                  "ServiceTrazabilidad",
+                  "Name"
+                ]
+              }
+            ]
+          ]
+        },
+        "MinCapacity": {
+          "Ref": "DesiredCount"
+        },
+        "MaxCapacity": 3
+      }
+    },
+    "ScalingPolicyTrazabilidad": {
+      "Type": "AWS::ApplicationAutoScaling::ScalingPolicy",
+      "Properties": {
+        "PolicyName": {
+          "Fn::Sub": "${CoreStack}-trazabilidad-cpu"
+        },
+        "PolicyType": "TargetTrackingScaling",
+        "ScalingTargetId": {
+          "Ref": "ScalingTrazabilidad"
+        },
+        "TargetTrackingScalingPolicyConfiguration": {
+          "TargetValue": 60,
+          "ScaleOutCooldown": 60,
+          "ScaleInCooldown": 120,
+          "PredefinedMetricSpecification": {
+            "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+          }
+        }
+      }
+    },
+    "AlarmCpuTrazabilidad": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "CPU del servicio trazabilidad sobre 80% durante 10 minutos",
+        "Namespace": "AWS/ECS",
+        "MetricName": "CPUUtilization",
+        "Dimensions": [
+          {
+            "Name": "ClusterName",
+            "Value": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-Cluster"
+              }
+            }
+          },
+          {
+            "Name": "ServiceName",
+            "Value": {
+              "Fn::GetAtt": [
+                "ServiceTrazabilidad",
+                "Name"
+              ]
+            }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 300,
+        "EvaluationPeriods": 2,
+        "Threshold": 80,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ],
+        "OKActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ]
+      }
+    },
+    "TaskEvidencias": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": {
+          "Fn::Sub": "${CoreStack}-evidencias"
+        },
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "OperatingSystemFamily": "LINUX",
+          "CpuArchitecture": "X86_64"
+        },
+        "ExecutionRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-ExecutionRole"
+          }
+        },
+        "TaskRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-RoleEvidencias"
+          }
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "evidencias",
+            "Essential": true,
+            "Image": {
+              "Fn::Join": [
+                ":",
+                [
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${CoreStack}-RepoEvidencias"
+                    }
+                  },
+                  {
+                    "Ref": "TagEvidencias"
+                  }
+                ]
+              ]
+            },
+            "PortMappings": [
+              {
+                "ContainerPort": 8000,
+                "Protocol": "tcp"
+              }
+            ],
+            "Environment": [
+              {
+                "Name": "AWS_REGION",
+                "Value": {
+                  "Ref": "AWS::Region"
+                }
+              },
+              {
+                "Name": "ECORAEE_DB_HOST",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-DbHost"
+                  }
+                }
+              },
+              {
+                "Name": "ECORAEE_AUTH_URL",
+                "Value": "http://auth.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_EVIDENCIAS_URL",
+                "Value": "http://evidencias.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_VERSION",
+                "Value": {
+                  "Ref": "TagEvidencias"
+                }
+              },
+              {
+                "Name": "ECORAEE_EVIDENCE_BUCKET",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-Evidence"
+                  }
+                }
+              }
+            ],
+            "Secrets": [
+              {
+                "Name": "ECORAEE_TOKEN_INTERNO",
+                "ValueFrom": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-InternalToken"
+                  }
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-LogsEvidencias"
+                  }
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "evidencias"
+              }
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-evidencias"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "DiscoveryEvidencias": {
+      "Type": "AWS::ServiceDiscovery::Service",
+      "Properties": {
+        "Name": "evidencias",
+        "NamespaceId": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-NamespaceId"
+          }
+        },
+        "DnsConfig": {
+          "RoutingPolicy": "MULTIVALUE",
+          "DnsRecords": [
+            {
+              "Type": "A",
+              "TTL": 10
+            }
+          ]
+        },
+        "HealthCheckCustomConfig": {
+          "FailureThreshold": 1
+        }
+      }
+    },
+    "ServiceEvidencias": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "ServiceName": "evidencias",
+        "Cluster": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-Cluster"
+          }
+        },
+        "LaunchType": "FARGATE",
+        "DesiredCount": {
+          "Ref": "DesiredCount"
+        },
+        "TaskDefinition": {
+          "Ref": "TaskEvidencias"
+        },
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnet"
+                }
+              },
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnetB"
+                }
+              }
+            ],
+            "SecurityGroups": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSg"
+                }
+              }
+            ],
+            "AssignPublicIp": "DISABLED"
+          }
+        },
+        "LoadBalancers": [
+          {
+            "ContainerName": "evidencias",
+            "ContainerPort": 8000,
+            "TargetGroupArn": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-TgEvidencias"
+              }
+            }
+          }
+        ],
+        "ServiceRegistries": [
+          {
+            "RegistryArn": {
+              "Fn::GetAtt": [
+                "DiscoveryEvidencias",
+                "Arn"
+              ]
+            }
+          }
+        ],
+        "HealthCheckGracePeriodSeconds": 60,
+        "DeploymentConfiguration": {
+          "MinimumHealthyPercent": 100,
+          "MaximumPercent": 200,
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true
+          }
+        },
+        "EnableExecuteCommand": true,
+        "PropagateTags": "SERVICE",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-evidencias"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "ScalingEvidencias": {
+      "Type": "AWS::ApplicationAutoScaling::ScalableTarget",
+      "Properties": {
+        "ServiceNamespace": "ecs",
+        "ScalableDimension": "ecs:service:DesiredCount",
+        "ResourceId": {
+          "Fn::Join": [
+            "/",
+            [
+              "service",
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-Cluster"
+                }
+              },
+              {
+                "Fn::GetAtt": [
+                  "ServiceEvidencias",
+                  "Name"
+                ]
+              }
+            ]
+          ]
+        },
+        "MinCapacity": {
+          "Ref": "DesiredCount"
+        },
+        "MaxCapacity": 3
+      }
+    },
+    "ScalingPolicyEvidencias": {
+      "Type": "AWS::ApplicationAutoScaling::ScalingPolicy",
+      "Properties": {
+        "PolicyName": {
+          "Fn::Sub": "${CoreStack}-evidencias-cpu"
+        },
+        "PolicyType": "TargetTrackingScaling",
+        "ScalingTargetId": {
+          "Ref": "ScalingEvidencias"
+        },
+        "TargetTrackingScalingPolicyConfiguration": {
+          "TargetValue": 60,
+          "ScaleOutCooldown": 60,
+          "ScaleInCooldown": 120,
+          "PredefinedMetricSpecification": {
+            "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+          }
+        }
+      }
+    },
+    "AlarmCpuEvidencias": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "CPU del servicio evidencias sobre 80% durante 10 minutos",
+        "Namespace": "AWS/ECS",
+        "MetricName": "CPUUtilization",
+        "Dimensions": [
+          {
+            "Name": "ClusterName",
+            "Value": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-Cluster"
+              }
+            }
+          },
+          {
+            "Name": "ServiceName",
+            "Value": {
+              "Fn::GetAtt": [
+                "ServiceEvidencias",
+                "Name"
+              ]
+            }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 300,
+        "EvaluationPeriods": 2,
+        "Threshold": 80,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ],
+        "OKActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ]
+      }
+    },
+    "TaskRed": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": {
+          "Fn::Sub": "${CoreStack}-red"
+        },
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "OperatingSystemFamily": "LINUX",
+          "CpuArchitecture": "X86_64"
+        },
+        "ExecutionRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-ExecutionRole"
+          }
+        },
+        "TaskRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-RoleRed"
+          }
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "red",
+            "Essential": true,
+            "Image": {
+              "Fn::Join": [
+                ":",
+                [
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${CoreStack}-RepoRed"
+                    }
+                  },
+                  {
+                    "Ref": "TagRed"
+                  }
+                ]
+              ]
+            },
+            "PortMappings": [
+              {
+                "ContainerPort": 8000,
+                "Protocol": "tcp"
+              }
+            ],
+            "Environment": [
+              {
+                "Name": "AWS_REGION",
+                "Value": {
+                  "Ref": "AWS::Region"
+                }
+              },
+              {
+                "Name": "ECORAEE_DB_HOST",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-DbHost"
+                  }
+                }
+              },
+              {
+                "Name": "ECORAEE_AUTH_URL",
+                "Value": "http://auth.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_EVIDENCIAS_URL",
+                "Value": "http://evidencias.ecoraee.local:8000"
+              },
+              {
+                "Name": "ECORAEE_VERSION",
+                "Value": {
+                  "Ref": "TagRed"
+                }
+              }
+            ],
+            "Secrets": [
+              {
+                "Name": "ECORAEE_TOKEN_INTERNO",
+                "ValueFrom": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-InternalToken"
+                  }
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-LogsRed"
+                  }
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "red"
+              }
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-red"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "DiscoveryRed": {
+      "Type": "AWS::ServiceDiscovery::Service",
+      "Properties": {
+        "Name": "red",
+        "NamespaceId": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-NamespaceId"
+          }
+        },
+        "DnsConfig": {
+          "RoutingPolicy": "MULTIVALUE",
+          "DnsRecords": [
+            {
+              "Type": "A",
+              "TTL": 10
+            }
+          ]
+        },
+        "HealthCheckCustomConfig": {
+          "FailureThreshold": 1
+        }
+      }
+    },
+    "ServiceRed": {
+      "Type": "AWS::ECS::Service",
+      "Properties": {
+        "ServiceName": "red",
+        "Cluster": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-Cluster"
+          }
+        },
+        "LaunchType": "FARGATE",
+        "DesiredCount": {
+          "Ref": "DesiredCount"
+        },
+        "TaskDefinition": {
+          "Ref": "TaskRed"
+        },
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnet"
+                }
+              },
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSubnetB"
+                }
+              }
+            ],
+            "SecurityGroups": [
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-AppSg"
+                }
+              }
+            ],
+            "AssignPublicIp": "DISABLED"
+          }
+        },
+        "LoadBalancers": [
+          {
+            "ContainerName": "red",
+            "ContainerPort": 8000,
+            "TargetGroupArn": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-TgRed"
+              }
+            }
+          }
+        ],
+        "ServiceRegistries": [
+          {
+            "RegistryArn": {
+              "Fn::GetAtt": [
+                "DiscoveryRed",
+                "Arn"
+              ]
+            }
+          }
+        ],
+        "HealthCheckGracePeriodSeconds": 60,
+        "DeploymentConfiguration": {
+          "MinimumHealthyPercent": 100,
+          "MaximumPercent": 200,
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true
+          }
+        },
+        "EnableExecuteCommand": true,
+        "PropagateTags": "SERVICE",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-red"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    },
+    "ScalingRed": {
+      "Type": "AWS::ApplicationAutoScaling::ScalableTarget",
+      "Properties": {
+        "ServiceNamespace": "ecs",
+        "ScalableDimension": "ecs:service:DesiredCount",
+        "ResourceId": {
+          "Fn::Join": [
+            "/",
+            [
+              "service",
+              {
+                "Fn::ImportValue": {
+                  "Fn::Sub": "${CoreStack}-Cluster"
+                }
+              },
+              {
+                "Fn::GetAtt": [
+                  "ServiceRed",
+                  "Name"
+                ]
+              }
+            ]
+          ]
+        },
+        "MinCapacity": {
+          "Ref": "DesiredCount"
+        },
+        "MaxCapacity": 3
+      }
+    },
+    "ScalingPolicyRed": {
+      "Type": "AWS::ApplicationAutoScaling::ScalingPolicy",
+      "Properties": {
+        "PolicyName": {
+          "Fn::Sub": "${CoreStack}-red-cpu"
+        },
+        "PolicyType": "TargetTrackingScaling",
+        "ScalingTargetId": {
+          "Ref": "ScalingRed"
+        },
+        "TargetTrackingScalingPolicyConfiguration": {
+          "TargetValue": 60,
+          "ScaleOutCooldown": 60,
+          "ScaleInCooldown": 120,
+          "PredefinedMetricSpecification": {
+            "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+          }
+        }
+      }
+    },
+    "AlarmCpuRed": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "CPU del servicio red sobre 80% durante 10 minutos",
+        "Namespace": "AWS/ECS",
+        "MetricName": "CPUUtilization",
+        "Dimensions": [
+          {
+            "Name": "ClusterName",
+            "Value": {
+              "Fn::ImportValue": {
+                "Fn::Sub": "${CoreStack}-Cluster"
+              }
+            }
+          },
+          {
+            "Name": "ServiceName",
+            "Value": {
+              "Fn::GetAtt": [
+                "ServiceRed",
+                "Name"
+              ]
+            }
+          }
+        ],
+        "Statistic": "Average",
+        "Period": 300,
+        "EvaluationPeriods": 2,
+        "Threshold": 80,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ],
+        "OKActions": [
+          {
+            "Fn::ImportValue": {
+              "Fn::Sub": "${CoreStack}-Alerts"
+            }
+          }
+        ]
+      }
+    },
+    "TaskMigraciones": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": {
+          "Fn::Sub": "${CoreStack}-migraciones"
+        },
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "RuntimePlatform": {
+          "OperatingSystemFamily": "LINUX",
+          "CpuArchitecture": "X86_64"
+        },
+        "ExecutionRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-ExecutionRole"
+          }
+        },
+        "TaskRoleArn": {
+          "Fn::ImportValue": {
+            "Fn::Sub": "${CoreStack}-RoleMigraciones"
+          }
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "migraciones",
+            "Essential": true,
+            "Image": {
+              "Fn::Join": [
+                ":",
+                [
+                  {
+                    "Fn::ImportValue": {
+                      "Fn::Sub": "${CoreStack}-RepoTrazabilidad"
+                    }
+                  },
+                  {
+                    "Ref": "TagTrazabilidad"
+                  }
+                ]
+              ]
+            },
+            "Command": [
+              "python",
+              "-m",
+              "comun.bootstrap"
+            ],
+            "Environment": [
+              {
+                "Name": "AWS_REGION",
+                "Value": {
+                  "Ref": "AWS::Region"
+                }
+              },
+              {
+                "Name": "ECORAEE_DB_HOST",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-DbHost"
+                  }
+                }
+              },
+              {
+                "Name": "ECORAEE_BOOTSTRAP_SECRET_ARN",
+                "Value": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-DbSecret"
+                  }
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Fn::ImportValue": {
+                    "Fn::Sub": "${CoreStack}-LogsMigraciones"
+                  }
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "migraciones"
+              }
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ecoraee-migraciones"
+          },
+          {
+            "Key": "Project",
+            "Value": "EcoRAEE"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ServiceAuth": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ServiceAuth",
+          "Name"
+        ]
+      }
+    },
+    "ServiceTrazabilidad": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ServiceTrazabilidad",
+          "Name"
+        ]
+      }
+    },
+    "ServiceEvidencias": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ServiceEvidencias",
+          "Name"
+        ]
+      }
+    },
+    "ServiceRed": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ServiceRed",
+          "Name"
+        ]
+      }
+    },
+    "TaskMigraciones": {
+      "Value": {
+        "Ref": "TaskMigraciones"
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Parte III · Microservicios en docker-compose (mismas imágenes que ECS) · salida de infrastructure/demo_ciclo.py --compose · 2026-12-15
+auth Up 7 seconds
+db Up About a minute (healthy)
+evidencias Up 9 seconds
+gateway Up 6 seconds
+red Up 8 seconds
+trazabilidad Up 8 seconds
+
+operador     GET    /lotes                                   200 
+operador     POST   /lotes/1/recibir                         200 
+admin        GET    /dispositivos                            200 
+tecnico      POST   /dispositivos/1/evaluaciones             201 
+admin        GET    /centros                                 200 
+coordinador  POST   /dispositivos/1/transferencias           201 
+escuela      POST   /transferencias/1/recibir                400 Solo personal del centro de destino puede recibir (RN-03)
+admin        GET    /dispositivos/1                          200 
+taller       POST   /transferencias/1/recibir                503 El servicio de evidencias no responde. Intenta de nuevo en unos minutos.
+taller       POST   /transferencias/1/recibir                200 
+coordinador  POST   /dispositivos/1/transferencias           201 
+escuela      POST   /transferencias/2/recibir                200 
+coordinador  POST   /dispositivos/1/cerrar                   200 
+generador    GET    /dispositivos/1                          200 
+historial: registrado -> recolectado -> evaluado -> en_reacondicionamiento -> asignado -> cerrado | evidencias: 3
+coordinador  POST   /escenarios/1/flujo                      200 
+flujo maximo: 1250.0
+
+# Log de trazabilidad durante la caída de evidencias
+2026-12-16 03:04:19,757 ERROR servicio=evidencias ruta=/interno/evidencias error de comunicación: [Errno -2] Name or service not known
+2026-12-16 03:04:19,757 INFO servicio=trazabilidad POST /api/transferencias/1/recibir status=503 4006ms

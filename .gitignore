@@ -5,7 +5,9 @@ __pycache__/
 .env.*
 *.sqlite3
 *.db
-app/data/
-migration.json
+backend/data/
+release.tar.gz
 Acceso-*.txt
 .aws/
+.pgdata/
+.omc/

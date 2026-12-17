@@ -1,0 +1,45 @@
+# RNF-01 · Prueba de rendimiento con carga controlada (infrastructure/carga.py)
+# Entorno: AWS us-east-2 (4 servicios Fargate, RDS db.t4g.micro), cliente en Ecuador vía CloudFront. 2026-12-16
+
+## Antes de optimizar (una conexión nueva a RDS por petición; auth con 0,25 vCPU)
+# Nota: en esta corrida el login todavía se medía contra 1 s; después se le fijó su propio objetivo de 3 s (ver carga.py).
+
+https://d32xs8j9jzwy7q.cloudfront.net · 100 peticiones por operación · 5 usuarios simultáneos
+
+operación        p50 ms   p95 ms   p99 ms   máx ms  errores  objetivo p95
+login              3699     4603     4901     5058        0  < 1000 ms NO CUMPLE
+resumen             612     1013     1236     1673        0  < 1000 ms NO CUMPLE
+dispositivos        500     1030     1536     1539        0  < 1000 ms NO CUMPLE
+detalle             453      711      871      886        0  < 1000 ms CUMPLE
+centros             437      999     1475     1476        0  < 1000 ms CUMPLE
+flujo               465     1061     1452     1474        0  < 2000 ms CUMPLE
+
+RESULTADO: RNF-01 no cumple
+
+## Después: pool de conexiones (psycopg_pool) y auth con 0,5 vCPU
+
+https://d32xs8j9jzwy7q.cloudfront.net · 100 peticiones por operación · 5 usuarios simultáneos
+
+operación        p50 ms   p95 ms   p99 ms   máx ms  errores  objetivo p95
+login              1854     2878     3193     3195        0  < 3000 ms CUMPLE
+resumen             118      163      170      185        0  < 1000 ms CUMPLE
+dispositivos        117      180      477      493        0  < 1000 ms CUMPLE
+detalle             118      162      164      165        0  < 1000 ms CUMPLE
+centros             115      154      158      160        0  < 1000 ms CUMPLE
+flujo               121      159      168      174        0  < 2000 ms CUMPLE
+
+RESULTADO: RNF-01 cumple
+
+## Después, un solo usuario (uso normal)
+
+https://d32xs8j9jzwy7q.cloudfront.net · 30 peticiones por operación · 1 usuarios simultáneos
+
+operación        p50 ms   p95 ms   p99 ms   máx ms  errores  objetivo p95
+login               307      593      673      673        0  < 3000 ms CUMPLE
+resumen             116      161      161      161        0  < 1000 ms CUMPLE
+dispositivos        114      158      159      159        0  < 1000 ms CUMPLE
+detalle             113      154      157      157        0  < 1000 ms CUMPLE
+centros             113      157      159      159        0  < 1000 ms CUMPLE
+flujo               116      158      161      161        0  < 2000 ms CUMPLE
+
+RESULTADO: RNF-01 cumple

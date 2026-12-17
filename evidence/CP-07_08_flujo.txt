@@ -1,0 +1,10 @@
+test_conservacion_y_capacidad (__main__.FlujoMaximo.test_conservacion_y_capacidad) ... ok
+test_escenarios_ecoraee (__main__.FlujoMaximo.test_escenarios_ecoraee) ... ok
+test_red_clasica_cormen (__main__.FlujoMaximo.test_red_clasica_cormen) ... ok
+test_red_pequena_calculada_a_mano (__main__.FlujoMaximo.test_red_pequena_calculada_a_mano) ... ok
+test_sin_camino (__main__.FlujoMaximo.test_sin_camino) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

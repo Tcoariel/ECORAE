@@ -1,0 +1,15 @@
+flowchart TB
+  A["Solicitud de cambio"] --> B["Registro y clasificación"]
+  B --> C{"¿Cambio menor?"}
+  C -- "Sí" --> D["Aprobación del arquitecto"]
+  C -- "No" --> E["Revisión del ARB"]
+  E --> F{"Decisión"}
+  F -- "Aprobado" --> G["Registro de decisión (ADR)"]
+  F -- "Rechazado" --> H["Retroalimentación al solicitante"]
+  H --> A
+  D --> G
+  G --> I["Implementación y pruebas CP"]
+  I --> J{"¿Pruebas aprobadas?"}
+  J -- "No" --> H
+  J -- "Sí" --> K["Despliegue y evidencias"]
+  K --> L["Seguimiento de KPI y riesgos"]

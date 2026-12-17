@@ -1,47 +1,110 @@
-# EcoRAEE Cloud · Parte III
+# EcoRAEE Cloud
 
-Este paquete contiene FastAPI, el frontend estático, el esquema para RDS PostgreSQL, la migración de SQLite, dos plantillas de CloudFormation y una prueba integral. La carpeta `app` se puede ejecutar localmente con SQLite.
+Plataforma de trazabilidad de residuos electrónicos (RAEE) para una red de economía circular. Proyecto Integrador de quinto semestre, UIDE, Ingeniería en Sistemas de Información.
+
+Cada equipo recibe un código y recorre una ruta con responsable y evidencia en cada paso: registro, recolección, evaluación, reacondicionamiento, reciclaje o disposición, y cierre. Un módulo de flujo máximo calcula cuánto puede mover la red y dónde están los cuellos de botella.
+
+## Estructura
+
+| Carpeta | Contenido | Asignatura |
+|---|---|---|
+| `frontend/` | Interfaz web (HTML, CSS y JavaScript sin framework, colores UIDE) | Integrador |
+| `backend/` | 4 microservicios FastAPI (auth, trazabilidad, evidencias, red), Dockerfiles y pruebas | Integrador / Nube |
+| `database/` | Esquema, reglas, vistas, datos, consultas, índices y transacciones | Bases de Datos |
+| `math/` | Lógica proposicional, grafo y flujo máximo (Edmonds-Karp) | Matemáticas Discretas |
+| `infrastructure/` | CloudFormation (red, ECR, ECS Fargate, ALB, RDS), despliegue, costos y monitoreo | Arquitectura en la Nube |
+| `innovation/` | Actores, ética, intervención, escenario futuro y pitch en inglés | Innovación en la Sociedad |
+| `docs/` | Arquitectura empresarial, plan de pruebas y matriz de trazabilidad | Arquitectura Empresarial |
+| `evidence/` | Salidas de pruebas y capturas por caso de prueba | Todas |
+
+## Ejecutar en tu computadora
+
+**Opción A, un proceso.** Requiere Python 3.11 o 3.12 (probado con 3.12). No hace falta instalar PostgreSQL, porque `pgserver` trae uno embebido.
+
+```bash
+pip install -r backend/requirements.txt pgserver
+python run_local.py
+```
+
+Abre <http://127.0.0.1:8000>.
+
+**Opción B, microservicios en contenedores.** Son los mismos contenedores que corren en ECS. Requiere Docker.
+
+```bash
+docker compose up --build
+```
+
+Abre <http://localhost:8080>. Todos los usuarios usan la clave **`ecoraee2026`**. En la pantalla de ingreso hay un botón por rol:
+
+| Usuario | Rol | Qué puede hacer |
+|---|---|---|
+| `generador` | Generador | Registrar lotes y ver la ruta de sus equipos |
+| `operador` | Operador de Acopio Norte | Recibir lotes y transferencias en su centro |
+| `tecnico` | Técnico | Evaluar, clasificar y subir fotos |
+| `coordinador` | Coordinador logístico | Enviar equipos entre centros, calcular flujo máximo, cerrar |
+| `taller`, `reciclaje`, `disposicion` | Gestor de tratamiento | Confirmar llegadas con foto, valorizar y cerrar |
+| `escuela` | Beneficiario | Confirmar los equipos recibidos |
+| `admin` | Administración | Ver todo, incluida la auditoría |
+
+**Recorrido sugerido para la demo**
+
+Cada rol entra a **Inicio**, que lista solo lo que le toca hacer, con un botón por tarea:
+
+1. `operador`: en «Lotes por recibir», pulsa «Recibir».
+2. `tecnico`: en «Equipos por evaluar», pulsa «Evaluar» en EQ-001, elige «Reparable» y adjunta una foto.
+3. `coordinador`: en «Listos para enviar», pulsa «Enviar» y elige el taller.
+4. `taller`: en «Equipos que llegan a tu centro», pulsa «Confirmar llegada» con una foto.
+5. `coordinador`: envía EQ-001 a la escuela.
+6. `escuela`: confirma la llegada.
+7. `coordinador`: en «Listos para cerrar», cierra el recorrido con el acta.
+
+La pestaña «Equipos» busca cualquier equipo y abre su ficha: etapas del recorrido, siguiente paso, fotos e historial.
+
+Para empezar de cero, borra `.pgdata/` y `backend/data/`.
+
+## Pruebas
+
+```bash
+python math/test_flujo.py                                   # flujo máximo y corte mínimo
+cd backend && python -m unittest -v test_api                # 4 microservicios contra PostgreSQL
+python infrastructure/smoke.py http://127.0.0.1:8000 --clave ecoraee2026
+```
+
+El detalle de los casos CP-01 a CP-15 está en [`docs/pruebas.md`](docs/pruebas.md).
+
+## Desplegar en AWS
+
+Requisitos: AWS CLI v2 con sesión en la cuenta del equipo, y Docker.
+
+```bash
+python infrastructure/deploy.py --cuenta <ID de 12 dígitos> --acceso Acceso-demo.txt --correo tu-correo@ejemplo.com
+```
+
+`deploy.py` hace todo esto:
+- construye las 4 imágenes y las sube a ECR;
+- crea la VPC, el ALB interno, ECS Fargate, Cloud Map, RDS, S3, CloudFront, IAM, CloudWatch y el presupuesto;
+- migra la base.
+
+Se puede volver a ejecutar para actualizar, y con `--solo <servicio>` actualiza uno solo. Cuesta unos 3,9 USD al día encendido. Para apagar los servicios: `--tareas 0`.
+
+Guía, costos, diagrama y cómo borrar todo: [`infrastructure/README.md`](infrastructure/README.md).
+
+Cada servicio escribe su log en CloudWatch, en el grupo `/ecoraee/ecoraee-core/<servicio>`.
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
-    U[Navegador] -->|HTTPS| C[CloudFront]
-    C -->|OAC| F[S3 frontend privado]
-    C -->|Origen VPC · TCP 8000| A[FastAPI en EC2 privada]
-    A -->|TLS verificado · IAM| D[RDS PostgreSQL privado]
-    A -->|Rol EC2 y endpoint VPC| E[S3 evidencias privado]
-    U -->|HTTPS · enlace firmado temporal| E
-    M[Systems Manager] -->|Administración| A
+  U[Navegador] -->|HTTPS| CF[CloudFront]
+  CF -->|OAC| F[(S3 frontend)]
+  CF -->|/api · VPC Origin| ALB[ALB interno]
+  ALB --> AU[auth] & TR[trazabilidad] & EV[evidencias] & RE[red]
+  TR & EV & RE -. Cloud Map .-> AU
+  TR -. Cloud Map .-> EV
+  AU & TR & EV & RE -->|TLS + IAM| D[(RDS PostgreSQL)]
+  EV --> E[(S3 evidencias)]
+  U -->|enlace firmado 120 s| E
+  AU & TR & EV & RE -. logs .-> W[CloudWatch]
 ```
 
-El frontend usa rutas relativas `/api/`. CloudFront publica los archivos de S3 y reenvía las solicitudes de la API a EC2 sin caché. El navegador abre imágenes mediante enlaces firmados por 120 segundos. Para un lote se pueden cargar, consultar y eliminar evidencias PNG, JPEG o PDF de hasta 5 MiB.
-
-La instancia EC2 obtiene credenciales temporales de su perfil IAM. PostgreSQL usa el usuario de aplicación `ecoraee_app` con permisos de lectura y escritura sobre las tablas funcionales. El administrador de RDS se usa durante la migración y la política temporal se elimina al finalizar. La cuenta `equipo` corresponde a la aplicación y su contraseña se entrega por separado. Los usuarios IAM se aprovisionan sin contraseña de consola ni claves de acceso.
-
-## Reproducir en una cuenta autorizada
-
-Requiere Python 3.11 o superior, AWS CLI v2 y una sesión con permisos para crear los recursos de ambas plantillas. Usa el archivo SQLite original como entrada. El paquete excluye datos migrados y contraseñas.
-
-```powershell
-python deploy.py --region us-east-1 --prefijo ecoraee-demo --sqlite "C:/ruta/data/ecoraee.sqlite3" --acceso "C:/ruta/Acceso-EcoRAEE.txt"
-```
-
-El comando prepara una copia de lectura de SQLite, crea la red y los servicios, instala FastAPI por Systems Manager y publica el frontend. La migración conserva identificadores, relaciones y secuencias de SQLite. PostgreSQL registra los conteos en `migraciones` para evitar aplicar dos veces el mismo conjunto de datos.
-
-## Ejecutar la prueba
-
-```powershell
-python smoke.py https://DOMINIO.cloudfront.net "C:/ruta/Acceso-EcoRAEE.txt"
-```
-
-La prueba crea registros temporales y verifica lecturas y actualizaciones de actores, lotes y movimientos. También comprueba las restricciones de datos y la carga, lectura firmada y eliminación de una imagen de prueba. Los registros temporales se eliminan al finalizar.
-
-## Operación
-
-- AWS Systems Manager administra EC2 sin abrir SSH. En la instancia, `systemctl status ecoraee` muestra el estado del servicio y `journalctl -u ecoraee` muestra el registro.
-- Los stacks `<prefijo>-core` y `<prefijo>-edge` contienen los identificadores en sus salidas. Las evidencias tienen versionado y las versiones anteriores expiran después de 30 días.
-- La arquitectura académica usa una instancia EC2 y RDS en una sola zona. RDS conserva copias automáticas durante siete días.
-- EC2, RDS y NAT Gateway generan cargos mientras están aprovisionados. Para retirar un entorno, elimina primero el stack de borde y luego el principal, previa conservación de los datos. CloudFormation conserva los buckets y genera una instantánea de RDS.
-
-El despliegue original se retiró de AWS. Para reproducirlo, sigue los pasos anteriores.
+Los 4 servicios corren en ECS Fargate, con imágenes en ECR. El detalle está en [`infrastructure/README.md`](infrastructure/README.md) y en [`backend/README.md`](backend/README.md).

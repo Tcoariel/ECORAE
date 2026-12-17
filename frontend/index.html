@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8a1538">
+<title>EcoRAEE Cloud · Trazabilidad RAEE</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<a class="saltar" href="#vista">Saltar al contenido</a>
+
+<header class="cabecera">
+  <div class="shell cabecera-fila">
+    <span class="marca"><span class="marca-logo" aria-hidden="true">◈</span> EcoRAEE</span>
+    <div class="perfil" id="perfil" hidden>
+      <span class="perfil-rol" id="perfil-rol"></span>
+      <button type="button" class="boton fantasma" id="salir">Salir</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell" id="app" hidden>
+  <section class="saludo">
+    <h1 id="saludo-titulo"></h1>
+    <p id="saludo-texto"></p>
+  </section>
+  <nav class="pestanas" id="menu" aria-label="Secciones"></nav>
+  <section id="vista" tabindex="-1" aria-live="polite"></section>
+</main>
+
+<!-- Ingreso -->
+<section class="ingreso" id="ingreso" hidden>
+  <div class="ingreso-caja">
+    <div class="ingreso-marca"><span class="marca-logo" aria-hidden="true">◈</span> EcoRAEE Cloud</div>
+    <h1>Ingresa a tu cuenta</h1>
+    <p class="suave">Sigue cada equipo electrónico desde que se entrega hasta su destino final.</p>
+    <form id="form-ingreso" novalidate>
+      <label class="campo">Usuario <input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label class="campo">Contraseña <input name="clave" type="password" autocomplete="current-password" required></label>
+      <p id="error-ingreso" class="error" role="alert"></p>
+      <button class="boton primario grande">Ingresar</button>
+    </form>
+  </div>
+</section>
+
+<dialog id="detalle" class="ancho" aria-labelledby="detalle-titulo"></dialog>
+<dialog id="editor" class="medio"></dialog>
+
+<dialog id="confirmar" aria-labelledby="confirmar-titulo">
+  <span class="icono-alerta" id="confirmar-icono"></span>
+  <h2 id="confirmar-titulo"></h2>
+  <p id="confirmar-texto"></p>
+  <div class="acciones">
+    <button type="button" class="boton" id="confirmar-no">Conservar</button>
+    <button type="button" class="boton peligro" id="confirmar-si">Eliminar</button>
+  </div>
+</dialog>
+
+<dialog id="visor" class="visor" aria-label="Vista de la evidencia">
+  <div class="barra-visor">
+    <span id="visor-nombre"></span>
+    <button type="button" class="icono-boton" id="visor-cerrar" aria-label="Cerrar vista"></button>
+  </div>
+  <img id="visor-imagen" alt="">
+</dialog>
+
+<div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+</body>
+</html>

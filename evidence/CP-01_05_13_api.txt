@@ -1,0 +1,99 @@
+P:\Descargas\Ecorae\_review\.pg\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_1_acceso (test_api.Api.test_1_acceso) ... 2026-12-13 22:11:16,968 INFO POST /api/login status=401 179ms
+2026-12-13 22:11:16,969 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 401 Unauthorized"
+2026-12-13 22:11:16,976 INFO GET /api/resumen status=401 2ms
+2026-12-13 22:11:16,976 INFO HTTP Request: GET http://testserver/api/resumen "HTTP/1.1 401 Unauthorized"
+2026-12-13 22:11:17,174 INFO POST /api/login status=200 194ms
+2026-12-13 22:11:17,174 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:17,241 INFO GET /api/dispositivos status=200 63ms
+2026-12-13 22:11:17,241 INFO HTTP Request: GET http://testserver/api/dispositivos "HTTP/1.1 200 OK"
+2026-12-13 22:11:17,476 INFO POST /api/login status=200 232ms
+2026-12-13 22:11:17,477 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:17,514 INFO POST /api/dispositivos/1/evaluaciones status=403 32ms
+2026-12-13 22:11:17,515 INFO HTTP Request: POST http://testserver/api/dispositivos/1/evaluaciones "HTTP/1.1 403 Forbidden"
+ok
+test_2_ciclo_completo (test_api.Api.test_2_ciclo_completo)
+CP-02 y CP-13: registro \u2192 recepción \u2192 evaluación \u2192 taller \u2192 escuela \u2192 cierre. ... 2026-12-13 22:11:17,588 INFO POST /api/lotes status=201 69ms
+2026-12-13 22:11:17,588 INFO HTTP Request: POST http://testserver/api/lotes "HTTP/1.1 201 Created"
+2026-12-13 22:11:17,646 INFO POST /api/lotes status=409 54ms
+2026-12-13 22:11:17,646 INFO HTTP Request: POST http://testserver/api/lotes "HTTP/1.1 409 Conflict"
+2026-12-13 22:11:17,832 INFO POST /api/login status=200 181ms
+2026-12-13 22:11:17,832 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:17,894 INFO GET /api/lotes status=200 58ms
+2026-12-13 22:11:17,895 INFO HTTP Request: GET http://testserver/api/lotes "HTTP/1.1 200 OK"
+2026-12-13 22:11:17,965 INFO POST /api/lotes/2/recibir status=200 66ms
+2026-12-13 22:11:17,965 INFO HTTP Request: POST http://testserver/api/lotes/2/recibir "HTTP/1.1 200 OK"
+2026-12-13 22:11:18,034 INFO GET /api/dispositivos status=200 65ms
+2026-12-13 22:11:18,034 INFO HTTP Request: GET http://testserver/api/dispositivos "HTTP/1.1 200 OK"
+2026-12-13 22:11:18,219 INFO POST /api/login status=200 181ms
+2026-12-13 22:11:18,219 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:18,296 INFO POST /api/dispositivos/5/evaluaciones status=201 73ms
+2026-12-13 22:11:18,296 INFO HTTP Request: POST http://testserver/api/dispositivos/5/evaluaciones "HTTP/1.1 201 Created"
+2026-12-13 22:11:18,354 INFO GET /api/centros status=200 55ms
+2026-12-13 22:11:18,354 INFO HTTP Request: GET http://testserver/api/centros "HTTP/1.1 200 OK"
+2026-12-13 22:11:18,412 INFO GET /api/centros status=200 54ms
+2026-12-13 22:11:18,412 INFO HTTP Request: GET http://testserver/api/centros "HTTP/1.1 200 OK"
+2026-12-13 22:11:18,593 INFO POST /api/login status=200 177ms
+2026-12-13 22:11:18,593 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:18,661 INFO POST /api/dispositivos/5/transferencias status=400 64ms
+2026-12-13 22:11:18,661 INFO HTTP Request: POST http://testserver/api/dispositivos/5/transferencias "HTTP/1.1 400 Bad Request"
+2026-12-13 22:11:18,735 INFO POST /api/dispositivos/5/transferencias status=201 69ms
+2026-12-13 22:11:18,736 INFO HTTP Request: POST http://testserver/api/dispositivos/5/transferencias "HTTP/1.1 201 Created"
+2026-12-13 22:11:18,979 INFO POST /api/login status=200 238ms
+2026-12-13 22:11:18,979 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,054 INFO POST /api/transferencias/1/recibir status=400 71ms
+2026-12-13 22:11:19,054 INFO HTTP Request: POST http://testserver/api/transferencias/1/recibir "HTTP/1.1 400 Bad Request"
+2026-12-13 22:11:19,239 INFO POST /api/login status=200 180ms
+2026-12-13 22:11:19,240 INFO HTTP Request: POST http://testserver/api/login "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,324 INFO POST /api/transferencias/1/recibir status=200 79ms
+2026-12-13 22:11:19,325 INFO HTTP Request: POST http://testserver/api/transferencias/1/recibir "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,399 INFO POST /api/dispositivos/5/transferencias status=201 69ms
+2026-12-13 22:11:19,399 INFO HTTP Request: POST http://testserver/api/dispositivos/5/transferencias "HTTP/1.1 201 Created"
+2026-12-13 22:11:19,477 INFO POST /api/transferencias/2/recibir status=200 73ms
+2026-12-13 22:11:19,477 INFO HTTP Request: POST http://testserver/api/transferencias/2/recibir "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,554 INFO POST /api/dispositivos/5/cerrar status=200 72ms
+2026-12-13 22:11:19,554 INFO HTTP Request: POST http://testserver/api/dispositivos/5/cerrar "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,633 INFO GET /api/dispositivos/5 status=200 75ms
+2026-12-13 22:11:19,634 INFO HTTP Request: GET http://testserver/api/dispositivos/5 "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,697 INFO GET /api/evidencias/ee8221b1-7065-4648-9ba1-da12e320ea6c/archivo status=200 60ms
+2026-12-13 22:11:19,697 INFO HTTP Request: GET http://testserver/api/evidencias/ee8221b1-7065-4648-9ba1-da12e320ea6c/archivo "HTTP/1.1 200 OK"
+ok
+test_3_evidencia_se_sube_y_elimina (test_api.Api.test_3_evidencia_se_sube_y_elimina) ... 2026-12-13 22:11:19,763 INFO GET /api/dispositivos status=200 61ms
+2026-12-13 22:11:19,764 INFO HTTP Request: GET http://testserver/api/dispositivos "HTTP/1.1 200 OK"
+2026-12-13 22:11:19,833 INFO POST /api/dispositivos/1/evidencias status=201 66ms
+2026-12-13 22:11:19,833 INFO HTTP Request: POST http://testserver/api/dispositivos/1/evidencias "HTTP/1.1 201 Created"
+2026-12-13 22:11:19,894 INFO POST /api/dispositivos/1/evidencias status=415 57ms
+2026-12-13 22:11:19,895 INFO HTTP Request: POST http://testserver/api/dispositivos/1/evidencias "HTTP/1.1 415 Unsupported Media Type"
+2026-12-13 22:11:19,959 INFO DELETE /api/evidencias/68e962f0-3784-460b-b79a-d73d6bfe5de2 status=403 61ms
+2026-12-13 22:11:19,959 INFO HTTP Request: DELETE http://testserver/api/evidencias/68e962f0-3784-460b-b79a-d73d6bfe5de2 "HTTP/1.1 403 Forbidden"
+2026-12-13 22:11:20,026 INFO DELETE /api/evidencias/68e962f0-3784-460b-b79a-d73d6bfe5de2 status=204 62ms
+2026-12-13 22:11:20,026 INFO HTTP Request: DELETE http://testserver/api/evidencias/68e962f0-3784-460b-b79a-d73d6bfe5de2 "HTTP/1.1 204 No Content"
+ok
+test_4_transicion_invalida_y_rollback (test_api.Api.test_4_transicion_invalida_y_rollback)
+CP-03 y CP-05: cerrar un equipo recién registrado falla y no deja evidencia huérfana. ... 2026-12-13 22:11:20,093 INFO GET /api/dispositivos status=200 63ms
+2026-12-13 22:11:20,093 INFO HTTP Request: GET http://testserver/api/dispositivos "HTTP/1.1 200 OK"
+2026-12-13 22:11:20,156 INFO POST /api/dispositivos/2/cerrar status=400 60ms
+2026-12-13 22:11:20,157 INFO HTTP Request: POST http://testserver/api/dispositivos/2/cerrar "HTTP/1.1 400 Bad Request"
+2026-12-13 22:11:20,224 INFO GET /api/dispositivos/2 status=200 64ms
+2026-12-13 22:11:20,225 INFO HTTP Request: GET http://testserver/api/dispositivos/2 "HTTP/1.1 200 OK"
+ok
+test_5_flujo_maximo_y_resumen (test_api.Api.test_5_flujo_maximo_y_resumen) ... 2026-12-13 22:11:20,282 INFO GET /api/escenarios status=200 53ms
+2026-12-13 22:11:20,283 INFO HTTP Request: GET http://testserver/api/escenarios "HTTP/1.1 200 OK"
+2026-12-13 22:11:20,349 INFO POST /api/escenarios/1/flujo status=200 62ms
+2026-12-13 22:11:20,349 INFO HTTP Request: POST http://testserver/api/escenarios/1/flujo "HTTP/1.1 200 OK"
+2026-12-13 22:11:20,414 INFO POST /api/escenarios/2/flujo status=200 61ms
+2026-12-13 22:11:20,414 INFO HTTP Request: POST http://testserver/api/escenarios/2/flujo "HTTP/1.1 200 OK"
+2026-12-13 22:11:20,476 INFO GET /api/resumen status=200 58ms
+2026-12-13 22:11:20,476 INFO HTTP Request: GET http://testserver/api/resumen "HTTP/1.1 200 OK"
+2026-12-13 22:11:20,536 INFO GET /api/auditoria status=200 55ms
+2026-12-13 22:11:20,536 INFO HTTP Request: GET http://testserver/api/auditoria "HTTP/1.1 200 OK"
+ok
+test_6_integridad_referencial (test_api.Api.test_6_integridad_referencial)
+CP-04: un lote con equipos no se puede borrar y una ruta no apunta a un centro inexistente. ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 7.071s
+
+OK
+2026-12-13 22:11:20,597 INFO exiting 9692 remaining pids=[16552, 9636, 6488, 5528, 9692]

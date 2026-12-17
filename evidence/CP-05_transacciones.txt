@@ -1,0 +1,35 @@
+psql:database/07_transacciones.sql:14: ERROR:  new row for relation "dispositivo" violates check constraint "dispositivo_peso_kg_check"
+DETAIL:  Failing row contains (10, T1-B, 4, computo, , -1.00, registrado, null, null, null).
+ lotes_t1 
+----------
+        0
+(1 row)
+
+psql:database/07_transacciones.sql:20: ERROR:  Transición no permitida: recolectado a cerrado
+CONTEXT:  PL/pgSQL function validar_estado() line 5 at RAISE
+ set_config 
+------------
+ 1
+(1 row)
+
+   desde    |    hacia    |             fecha             
+------------+-------------+-------------------------------
+            | registrado  | 2026-12-14 02:55:34.988911+00
+ registrado | recolectado | 2026-12-14 02:55:46.850829+00
+(2 rows)
+
+ set_config 
+------------
+ 6
+(1 row)
+
+psql:database/07_transacciones.sql:37: ERROR:  La ruta no tiene capacidad este mes (RN-05)
+CONTEXT:  PL/pgSQL function validar_capacidad() line 6 at RAISE
+psql:database/07_transacciones.sql:44: ERROR:  new row for relation "centro" violates check constraint "centro_capacidad_kg_check"
+DETAIL:  Failing row contains (2, Acopio Sur, acopio, Quito, -5.00).
+    nombre    | capacidad_kg 
+--------------+--------------
+ Acopio Sur   |       600.00
+ Acopio Norte |       900.00
+(2 rows)
+

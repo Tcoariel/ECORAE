@@ -1,0 +1,11 @@
+# CP-17 · Respaldo y restauración (pg_dump / pg_restore, PostgreSQL 16 local)
+# Ejecutado el 2026-12-16
+
+Filas antes del respaldo: {'centro': 6, 'usuario': 9, 'arista': 8, 'lote': 1, 'dispositivo': 4, 'historial': 4, 'escenario': 3}
+$ pg_dump --schema=ecoraee -Fc -f ecoraee.dump -d "dbname=ecoraee_respaldo"
+Respaldo: ecoraee.dump, 60844 bytes
+Base borrada y creada vacía (simula la pérdida).
+$ pg_restore -d "dbname=ecoraee_respaldo" ecoraee.dump
+Restaurada en 30.5 s. Filas después: {'centro': 6, 'usuario': 9, 'arista': 8, 'lote': 1, 'dispositivo': 4, 'historial': 4, 'escenario': 3}
+Triggers restaurados: 7; regla RN-09 presente: True
+RESULTADO: OK, los conteos coinciden

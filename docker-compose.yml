@@ -1,0 +1,68 @@
+# EcoRAEE Cloud como microservicios en tu computadora (los mismos contenedores que van a ECS Fargate).
+#   docker compose up --build        ->  http://localhost:8080   (clave inicial: ECORAEE_CLAVE_INICIAL en .env)
+#   docker compose down -v           ->  borra contenedores y datos
+name: ecoraee
+
+x-servicio: &servicio
+  restart: unless-stopped
+  depends_on:
+    migraciones: { condition: service_completed_successfully }
+  environment: &entorno
+    ECORAEE_DSN: postgresql://ecoraee:ecoraee@db:5432/ecoraee
+    ECORAEE_AUTH_URL: http://auth:8000
+    ECORAEE_EVIDENCIAS_URL: http://evidencias:8000
+    ECORAEE_TOKEN_INTERNO: solo-para-desarrollo-local
+    ECORAEE_VERSION: compose
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: ecoraee, POSTGRES_USER: ecoraee, POSTGRES_PASSWORD: ecoraee }
+    volumes: [datos:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "ecoraee", "-d", "ecoraee"], interval: 3s, retries: 60, start_period: 60s }
+
+  migraciones:
+    build: { context: ., dockerfile: backend/trazabilidad/Dockerfile }
+    image: ecoraee-trazabilidad
+    command: ["python", "-m", "comun.bootstrap"]
+    environment:
+      ECORAEE_DSN: postgresql://ecoraee:ecoraee@db:5432/ecoraee
+      # Clave inicial de los usuarios: se lee de .env (no se sube al repositorio).
+      ECORAEE_DEMO_CLAVE: ${ECORAEE_CLAVE_INICIAL:?Define ECORAEE_CLAVE_INICIAL en el archivo .env}
+    depends_on:
+      db: { condition: service_healthy }
+
+  auth:
+    <<: *servicio
+    build: { context: ., dockerfile: backend/auth/Dockerfile }
+    image: ecoraee-auth
+
+  trazabilidad:
+    <<: *servicio
+    image: ecoraee-trazabilidad
+
+  evidencias:
+    <<: *servicio
+    build: { context: ., dockerfile: backend/evidencias/Dockerfile }
+    image: ecoraee-evidencias
+    environment:
+      <<: *entorno
+      ECORAEE_EVIDENCE_DIR: /datos/evidencias
+    volumes: [evidencias:/datos/evidencias]
+
+  red:
+    <<: *servicio
+    build: { context: ., dockerfile: backend/red/Dockerfile }
+    image: ecoraee-red
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./infrastructure/compose/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on: [auth, trazabilidad, evidencias, red]
+
+volumes:
+  datos:
+  evidencias:

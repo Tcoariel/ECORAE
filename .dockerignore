@@ -1,0 +1,12 @@
+# Solo se envía al build lo que copian los Dockerfile.
+*
+!backend/requirements.txt
+!backend/comun/
+!backend/auth/
+!backend/trazabilidad/
+!backend/evidencias/
+!backend/red/
+!database/0*.sql
+!math/flujo.py
+**/__pycache__
+**/.omc

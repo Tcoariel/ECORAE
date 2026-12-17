@@ -1,0 +1,80 @@
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3972.17..3972.19 rows=10 width=26) (actual time=21.698..21.699 rows=10 loops=1)
+   Sort Key: fecha
+   Sort Method: quicksort  Memory: 25kB
+   ->  Seq Scan on historial_grande  (cost=0.00..3972.00 rows=10 width=26) (actual time=0.216..21.674 rows=10 loops=1)
+         Filter: (dispositivo_id = 1234)
+         Rows Removed by Filter: 199990
+ Planning Time: 4.610 ms
+ Execution Time: 21.718 ms
+(8 rows)
+
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=42.32..42.34 rows=10 width=26) (actual time=0.076..0.077 rows=10 loops=1)
+   Sort Key: fecha
+   Sort Method: quicksort  Memory: 25kB
+   ->  Bitmap Heap Scan on historial_grande  (cost=4.50..42.15 rows=10 width=26) (actual time=0.042..0.067 rows=10 loops=1)
+         Recheck Cond: (dispositivo_id = 1234)
+         Heap Blocks: exact=10
+         ->  Bitmap Index Scan on historial_grande_ix  (cost=0.00..4.50 rows=10 width=0) (actual time=0.032..0.032 rows=10 loops=1)
+               Index Cond: (dispositivo_id = 1234)
+ Planning Time: 0.138 ms
+ Execution Time: 0.102 ms
+(10 rows)
+
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4055.93..4055.94 rows=1 width=8) (actual time=20.545..20.545 rows=1 loops=1)
+   ->  Seq Scan on historial_grande  (cost=0.00..3972.00 rows=33573 width=0) (actual time=0.034..19.464 rows=33333 loops=1)
+         Filter: (hacia = 'cerrado'::text)
+         Rows Removed by Filter: 166667
+ Planning Time: 0.057 ms
+ Execution Time: 20.561 ms
+(6 rows)
+
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=2398.81..2398.82 rows=1 width=8) (actual time=11.373..11.374 rows=1 loops=1)
+   ->  Bitmap Heap Scan on historial_grande  (cost=424.20..2315.04 rows=33507 width=0) (actual time=1.275..10.334 rows=33333 loops=1)
+         Recheck Cond: (hacia = 'cerrado'::text)
+         Heap Blocks: exact=1439
+         ->  Bitmap Index Scan on historial_grande_cerrado_ix  (cost=0.00..415.82 rows=33507 width=0) (actual time=1.139..1.140 rows=33333 loops=1)
+ Planning Time: 0.185 ms
+ Execution Time: 11.396 ms
+(7 rows)
+
+            indexname            |                                                                indexdef                                                                 
+---------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------
+ arista_origen_id_destino_id_key | CREATE UNIQUE INDEX arista_origen_id_destino_id_key ON ecoraee.arista USING btree (origen_id, destino_id)
+ arista_pkey                     | CREATE UNIQUE INDEX arista_pkey ON ecoraee.arista USING btree (id)
+ auditoria_pkey                  | CREATE UNIQUE INDEX auditoria_pkey ON ecoraee.auditoria USING btree (id)
+ centro_nombre_key               | CREATE UNIQUE INDEX centro_nombre_key ON ecoraee.centro USING btree (nombre)
+ centro_pkey                     | CREATE UNIQUE INDEX centro_pkey ON ecoraee.centro USING btree (id)
+ dispositivo_centro_ix           | CREATE INDEX dispositivo_centro_ix ON ecoraee.dispositivo USING btree (centro_id)
+ dispositivo_codigo_key          | CREATE UNIQUE INDEX dispositivo_codigo_key ON ecoraee.dispositivo USING btree (codigo)
+ dispositivo_lote_ix             | CREATE INDEX dispositivo_lote_ix ON ecoraee.dispositivo USING btree (lote_id)
+ dispositivo_pkey                | CREATE UNIQUE INDEX dispositivo_pkey ON ecoraee.dispositivo USING btree (id)
+ escenario_nombre_key            | CREATE UNIQUE INDEX escenario_nombre_key ON ecoraee.escenario USING btree (nombre)
+ escenario_pkey                  | CREATE UNIQUE INDEX escenario_pkey ON ecoraee.escenario USING btree (id)
+ escenario_capacidad_pkey        | CREATE UNIQUE INDEX escenario_capacidad_pkey ON ecoraee.escenario_capacidad USING btree (escenario_id, arista_id)
+ estado_orden_key                | CREATE UNIQUE INDEX estado_orden_key ON ecoraee.estado USING btree (orden)
+ estado_pkey                     | CREATE UNIQUE INDEX estado_pkey ON ecoraee.estado USING btree (codigo)
+ evaluacion_pkey                 | CREATE UNIQUE INDEX evaluacion_pkey ON ecoraee.evaluacion USING btree (id)
+ evidencia_dispositivo_ix        | CREATE INDEX evidencia_dispositivo_ix ON ecoraee.evidencia USING btree (dispositivo_id)
+ evidencia_pkey                  | CREATE UNIQUE INDEX evidencia_pkey ON ecoraee.evidencia USING btree (id)
+ historial_dispositivo_ix        | CREATE INDEX historial_dispositivo_ix ON ecoraee.historial USING btree (dispositivo_id, fecha)
+ historial_pkey                  | CREATE UNIQUE INDEX historial_pkey ON ecoraee.historial USING btree (id)
+ lote_codigo_key                 | CREATE UNIQUE INDEX lote_codigo_key ON ecoraee.lote USING btree (codigo)
+ lote_pkey                       | CREATE UNIQUE INDEX lote_pkey ON ecoraee.lote USING btree (id)
+ resultado_flujo_pkey            | CREATE UNIQUE INDEX resultado_flujo_pkey ON ecoraee.resultado_flujo USING btree (id)
+ rol_pkey                        | CREATE UNIQUE INDEX rol_pkey ON ecoraee.rol USING btree (codigo)
+ sesion_pkey                     | CREATE UNIQUE INDEX sesion_pkey ON ecoraee.sesion USING btree (token_hash)
+ transferencia_abierta_uk        | CREATE UNIQUE INDEX transferencia_abierta_uk ON ecoraee.transferencia USING btree (dispositivo_id) WHERE (estado = 'en_transito'::text)
+ transferencia_pkey              | CREATE UNIQUE INDEX transferencia_pkey ON ecoraee.transferencia USING btree (id)
+ transicion_pkey                 | CREATE UNIQUE INDEX transicion_pkey ON ecoraee.transicion USING btree (desde, hacia)
+ usuario_pkey                    | CREATE UNIQUE INDEX usuario_pkey ON ecoraee.usuario USING btree (id)
+ usuario_usuario_key             | CREATE UNIQUE INDEX usuario_usuario_key ON ecoraee.usuario USING btree (usuario)
+(29 rows)
+
